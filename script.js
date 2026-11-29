@@ -1,128 +1,249 @@
-// GLOBAL LENS
-// Financial Intelligence Dashboard
+// GLOBALLENS — INTELLIGENCE PLATFORM
+
+const SUPABASE_URL = "https://ewiovrriigltvmpkgpvkb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_SDmEIg9e9I4nKuJQaRestg_xcBqtD5g";
+
+const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+// INTERFACE
+
+const loginForm = document.getElementById("login-form");
+const loginBtn = document.getElementById("login-btn");
+const logoutBtn = document.getElementById("logout-btn");
+const authStatus = document.getElementById("auth-status");
+
+const marketGrid = document.getElementById("market-grid");
+const dailyReport = document.getElementById("daily-report");
 
 // DONNEES FICTIVES DE DEMONSTRATION
 
-const markets = [
+const demoMarkets = [
     {
         asset: "S&P 500",
-        price: 7100.50,
-        change: -0.25,
-        trend: "Bearish",
-        decimals: 2
+        latest_price: 7100.50,
+        daily_return_pct: -0.25
     },
     {
         asset: "Nasdaq 100",
-        price: 26500.80,
-        change: 2.61,
-        trend: "Bullish",
-        decimals: 2
+        latest_price: 26500.80,
+        daily_return_pct: 2.61
     },
     {
         asset: "Dow Jones",
-        price: 47500.20,
-        change: 0.45,
-        trend: "Bullish",
-        decimals: 2
+        latest_price: 47500.20,
+        daily_return_pct: 0.45
     },
     {
         asset: "VIX",
-        price: 21.35,
-        change: 4.12,
-        trend: "Volatility rising",
-        decimals: 2
+        latest_price: 21.35,
+        daily_return_pct: 4.12
     },
     {
         asset: "EUR/USD",
-        price: 1.1542,
-        change: -0.18,
-        trend: "Euro weakening",
-        decimals: 4
+        latest_price: 1.1542,
+        daily_return_pct: -0.18
     }
 ];
 
 // AFFICHAGE DES MARCHES
 
-function displayMarkets() {
+function displayMarkets(markets, demo = false) {
 
-    const container = document.getElementById("market-grid");
-
-    container.innerHTML = "";
+    marketGrid.replaceChildren();
 
     markets.forEach(market => {
 
-        const color = market.change > 0
-            ? "positive"
-            : market.change < 0
-            ? "negative"
-            : "neutral";
-
-        const sign = market.change > 0 ? "+" : "";
-
         const card = document.createElement("div");
-
         card.className = "market-card";
 
-        card.innerHTML = `
-            <h3>${market.asset}</h3>
+        const title = document.createElement("h3");
+        title.textContent = market.asset;
 
-            <div class="market-price">
-                ${market.price.toLocaleString("fr-FR", {
-                    minimumFractionDigits: market.decimals,
-                    maximumFractionDigits: market.decimals
-                })}
-            </div>
+        const price = document.createElement("div");
+        price.className = "market-price";
 
-            <p class="${color}">
-                ${sign}${market.change}%
-            </p>
+        const decimals = market.asset === "EUR/USD" ? 4 : 2;
 
-            <p>Signal : ${market.trend}</p>
+        price.textContent =
+            market.latest_price == null
+            ? "N/A"
+            : Number(market.latest_price).toLocaleString("fr-FR", {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
 
-            <small>Données fictives</small>
-        `;
+        const change = document.createElement("p");
+        const variation = market.daily_return_pct;
 
-        container.appendChild(card);
+        change.className =
+            variation > 0 ? "positive" :
+            variation < 0 ? "negative" : "neutral";
+
+        change.textContent =
+            variation == null
+            ? "Variation indisponible"
+            : `${variation > 0 ? "+" : ""}${variation}%`;
+
+        const trend = document.createElement("p");
+
+        trend.textContent = market.short_term_trend
+            ? "Signal MA50 : " + market.short_term_trend
+            : "";
+
+        const source = document.createElement("small");
+
+        source.textContent = demo
+            ? "Données fictives"
+            : "Source : FRED — " + market.last_update;
+
+        card.append(title, price, change, trend, source);
+        marketGrid.appendChild(card);
 
     });
 
 }
 
-// RAPPORT DE DEMONSTRATION
+// MODE DEMONSTRATION
 
-function displayReport() {
+function showDemo() {
 
-    document.getElementById("daily-report").textContent = `
+    displayMarkets(demoMarkets, true);
 
-GLOBALLENS — DAILY INTELLIGENCE BRIEFING
-
-VERSION DE DEMONSTRATION
-
-GlobalLens est une plateforme automatisée
-d'intelligence économique et financière.
-
-Notre système collecte des actualités internationales,
-analyse les marchés financiers et génère des rapports
-stratégiques grâce à l'intelligence artificielle.
-
-INFRASTRUCTURE
-
-• n8n — Workflow Automation
-• Gemini — Artificial Intelligence
-• FRED — Financial Data
-• Supabase — Database
-• GitHub — Web Development
-
-Les rapports réels seront prochainement accessibles
-depuis cette interface privée.
-
-    `;
+    dailyReport.textContent =
+        "Bienvenue sur GlobalLens.\n\n" +
+        "Plateforme automatisée d'intelligence économique, " +
+        "financière et géopolitique.\n\n" +
+        "Connectez-vous pour accéder aux rapports réels.";
 
 }
 
-// INITIALISATION DU DASHBOARD
+// RECUPERATION DU DERNIER RAPPORT
 
-displayMarkets();
-displayReport();
+async function loadLatestReport() {
 
-console.log("GlobalLens initialized successfully");
+    const { data, error } = await db
+        .from("daily_reports")
+        .select("*")
+        .order("report_date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+    if (error) {
+        showDemo();
+        dailyReport.textContent =
+            "Impossible de charger le rapport : " + error.message;
+        return;
+    }
+
+    if (!data) {
+        showDemo();
+        dailyReport.textContent =
+            "Aucun rapport accessible pour ce compte.";
+        return;
+    }
+
+    const markets = typeof data.market_data === "string"
+        ? JSON.parse(data.market_data)
+        : data.market_data;
+
+    displayMarkets(markets);
+
+    dailyReport.textContent = data.report_text;
+
+    authStatus.textContent =
+        "Espace privé — Dernier rapport : " +
+        data.report_date;
+
+}
+
+// CONNEXION
+
+loginForm.addEventListener("submit", async (event) => {
+
+    event.preventDefault();
+
+    loginBtn.disabled = true;
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    authStatus.textContent = "Connexion en cours...";
+
+    try {
+
+        const { error } = await db.auth.signInWithPassword({
+            email,
+            password
+        });
+
+        if (error) {
+            authStatus.textContent =
+                "Erreur : " + error.message;
+            return;
+        }
+
+        loginForm.reset();
+
+    } catch (error) {
+
+        authStatus.textContent = "Erreur de connexion.";
+
+    } finally {
+
+        loginBtn.disabled = false;
+
+    }
+
+});
+
+// DECONNEXION
+
+logoutBtn.addEventListener("click", async () => {
+
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+        authStatus.textContent = "Erreur de déconnexion.";
+    }
+
+});
+
+// GESTION DE LA SESSION
+
+db.auth.onAuthStateChange((event, session) => {
+
+    if (session) {
+
+        loginForm.hidden = true;
+        logoutBtn.hidden = false;
+
+        authStatus.textContent = "Connecté à GlobalLens";
+
+        setTimeout(() => {
+            loadLatestReport().catch(() => {
+                showDemo();
+                authStatus.textContent =
+                    "Erreur de lecture des données.";
+            });
+        }, 0);
+
+    } else {
+
+        loginForm.hidden = false;
+        logoutBtn.hidden = true;
+
+        authStatus.textContent = "Mode démonstration";
+
+        showDemo();
+
+    }
+
+});
+
+// INITIALISATION
+
+showDemo();
+loginBtn.disabled = false;
