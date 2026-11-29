@@ -277,3 +277,75 @@ footer {
         padding: 18px;
     }
 }
+/* GLOBAL LENS - AUTHENTICATION */
+
+#authentication {
+    background: linear-gradient(135deg, #111e33, #0c1421);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+#authentication h2 {
+    color: var(--accent);
+}
+
+#authentication p {
+    color: var(--muted);
+    margin-bottom: 15px;
+}
+
+#login-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+#login-form input {
+    flex: 1;
+    min-width: 200px;
+    background: #080d16;
+    border: 1px solid #223047;
+    color: white;
+    padding: 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: 0.2s;
+}
+
+#login-form input:focus {
+    border-color: #38bdf8;
+}
+
+#login-btn,
+#logout-btn {
+    background: #38bdf8;
+    color: #080d16;
+    border: none;
+    padding: 14px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+#login-btn:hover,
+#logout-btn:hover {
+    background: #7dd3fc;
+}
+
+#login-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#auth-status {
+    font-size: 13px;
+    color: #38bdf8;
+}
+
+#logout-btn[hidden],
+#login-form[hidden] {
+    display: none;
+}
