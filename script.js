@@ -214,7 +214,45 @@ logoutBtn.addEventListener("click", async () => {
 // GESTION DE LA SESSION
 
 db.auth.onAuthStateChange((event, session) => {
+    if (event === "PASSWORD_RECOVERY") {
 
+        loginForm.hidden = true;
+        logoutBtn.hidden = true;
+
+        authStatus.textContent =
+            "Réinitialisation du mot de passe";
+
+        setTimeout(async () => {
+
+            const newPassword = prompt(
+                "Choisis ton nouveau mot de passe (12 caractères minimum)"
+            );
+
+            if (!newPassword || newPassword.length < 12) {
+                authStatus.textContent =
+                    "Réinitialisation annulée ou mot de passe trop court.";
+                await db.auth.signOut();
+                return;
+            }
+
+            const { error } = await db.auth.updateUser({
+                password: newPassword
+            });
+
+            if (error) {
+                authStatus.textContent =
+                    "Erreur : " + error.message;
+                return;
+            }
+
+            await db.auth.signOut();
+
+            alert("Mot de passe modifié avec succès. Tu peux te reconnecter.");
+
+        }, 0);
+
+        return;
+    }
     if (session) {
 
         loginForm.hidden = true;
