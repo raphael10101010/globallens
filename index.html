@@ -33,7 +33,43 @@
     </aside>
 
     <main>
+<section id="authentication">
 
+    <h2>GlobalLens — Private Access</h2>
+
+    <p>Connectez-vous pour accéder aux rapports et aux données financières réelles.</p>
+
+    <form id="login-form">
+
+        <input
+            type="email"
+            id="email"
+            placeholder="Adresse email"
+            autocomplete="username"
+            required
+        >
+
+        <input
+            type="password"
+            id="password"
+            placeholder="Mot de passe"
+            autocomplete="current-password"
+            required
+        >
+
+        <button type="submit" id="login-btn" disabled>
+            Se connecter
+        </button>
+
+    </form>
+
+    <p id="auth-status">Mode démonstration</p>
+
+    <button id="logout-btn" hidden>
+        Se déconnecter
+    </button>
+
+</section>
         <header id="overview">
             <h1>Global Intelligence Dashboard</h1>
             <p>Understand the world. Anticipate change.</p>
@@ -109,7 +145,7 @@
 
     </main>
 
-    <script src="script.js"></script>
-
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
 </body>
 </html>
